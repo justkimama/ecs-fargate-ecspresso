@@ -1,46 +1,46 @@
 # ecspresso Portfolio Lab
 
-**ECS Fargate의 배포 정의를 코드로 관리하고, 클라우드 연결 없이 검토하는 개인 인프라 실습입니다.**
+**ECS Fargate のデプロイ定義をコードで管理し、クラウドに接続せずにレビューする個人検証用プロジェクトです。**
 
 ecspresso · Jsonnet · ECS Fargate · Python 3.12 · GitHub Actions
 
-실행 역할과 애플리케이션 역할의 분리, 프라이빗 네트워크, 롤링 배포, 로그 및 컨테이너 권한을 작은 서비스 정의 하나로 설명합니다. 모든 계정·네트워크·이미지는 명시적인 예시 값이며 `desiredCount`는 항상 **0**입니다. 실제 배포·운영 실적을 나타내지 않는 **AI 지원 개인 포트폴리오**입니다.
+実行ロールとアプリケーションロールの分離、プライベートネットワーク、ローリングデプロイ、ログ、コンテナ権限を、ひとつの小さなサービス定義で表現します。アカウント・ネットワーク・イメージには明示的なサンプル値を使い、`desiredCount` は常に **0** としています。実際のデプロイ・運用実績を示すものではなく、**AI の支援を受けて作成した個人ポートフォリオ**です。
 
-## 이 저장소에서 확인할 수 있는 것
+## このリポジトリで確認できること
 
-| 관심사 | 코드와 검증 |
+| 観点 | 実装と検証 |
 |---|---|
-| 배포 정의의 재현성 | ecspresso 3.0.0, 고정된 릴리스 체크섬, 공통 Jsonnet 입력 |
-| 애플리케이션 실행 경계 | Fargate, 별도 태스크·실행 역할, non-root 사용자, 읽기 전용 루트 파일시스템 |
-| 네트워크와 가용성 | 두 프라이빗 서브넷 예시, public IP 비활성화, ALB 연결, 배포 실패 시 롤백 |
-| 검토 가능한 변경 | 실제 CLI 렌더링, Python 정책 검사, 위험한 변경을 거부하는 24개 테스트 |
+| デプロイ定義の再現性 | ecspresso 3.0.0、固定したリリースチェックサム、共通の Jsonnet 入力 |
+| アプリケーションの実行権限 | Fargate、タスクロールと実行ロールの分離、非 root ユーザー、読み取り専用のルートファイルシステム |
+| ネットワークと可用性 | 2 つのプライベートサブネットを想定した定義、パブリック IP 無効化、ALB 連携、デプロイ失敗時のロールバック設定 |
+| レビュー可能な変更 | 実際の CLI によるレンダリング、Python のポリシー検査、危険な変更を拒否する 24 件のテスト |
 
-## 아키텍처
+## アーキテクチャ
 
-아래는 **설계도**입니다. 이 저장소에서 AWS 리소스를 만들지 않습니다.
+以下は**設計上の構成図**です。このリポジトリでは AWS リソースを作成しません。
 
 ```mermaid
 flowchart LR
-    Client["HTTPS 클라이언트"] -.-> ALB["ALB / 대상 그룹\n기반 인프라 책임"]
-    subgraph VPC["개념상 VPC · 생성하지 않음"]
-      subgraph Private["프라이빗 서브넷 2개 · 서로 다른 AZ 가정"]
-        Service["ECS Fargate 서비스\ndesiredCount = 0"]
-        Task["태스크 정의\n0.25 vCPU / 512 MiB\nnon-root · read-only rootfs"]
+    Client["HTTPS クライアント"] -.-> ALB["ALB / ターゲットグループ\n基盤インフラ側の責任"]
+    subgraph VPC["設計上の VPC · 作成対象外"]
+      subgraph Private["プライベートサブネット 2 個 · 異なる AZ を想定"]
+        Service["ECS Fargate サービス\ndesiredCount = 0"]
+        Task["タスク定義\n0.25 vCPU / 512 MiB\n非 root · 読み取り専用 rootfs"]
       end
-      ALB -. "8080 · ALB 보안 그룹에서만 허용" .-> Service
-      Service -. "향후 사용하는 정의" .-> Task
-      Task -. "stdout / stderr" .-> Logs["CloudWatch Logs\n사전 생성 · 보존 14일 계약"]
+      ALB -. "8080 · ALB のセキュリティグループからのみ許可" .-> Service
+      Service -. "将来利用する定義" .-> Task
+      Task -. "stdout / stderr" .-> Logs["CloudWatch Logs\n事前作成 · 保持期間 14 日の契約"]
     end
-    Jsonnet["Jsonnet + 예시 입력"] --> Render["ecspresso render"]
-    Render --> Policy["정책 검사 + 거부 테스트"]
-    Policy --> Preview["로컬 JSON 미리보기"]
+    Jsonnet["Jsonnet + サンプル入力"] --> Render["ecspresso render"]
+    Render --> Policy["ポリシー検査 + 拒否テスト"]
+    Policy --> Preview["ローカル JSON プレビュー"]
 ```
 
-서브넷 ID가 존재하는지, 프라이빗 라우팅인지, 서로 다른 AZ인지 확인하지 않습니다. 해당 조건은 [기반 인프라 계약](docs/base-infrastructure-contract.md)에 기록한 후속 검증 사항입니다.
+サブネット ID の存在、プライベートなルーティング、AZ の分離は確認していません。これらは[基盤インフラとの契約](docs/base-infrastructure-contract.md)に記載した、今後の検証項目です。
 
-## 빠르게 확인하기
+## クイックスタート
 
-Windows 또는 Linux amd64, Python 3.12 이상이 필요합니다. 추가 Python 패키지는 없습니다. 첫 설치에는 GitHub의 공식 바이너리를 받기 위한 인터넷 연결이 필요합니다.
+Windows または Linux の amd64 環境と、Python 3.12 以上が必要です。追加の Python パッケージは使いません。初回のインストールには、GitHub から公式バイナリを取得するためのインターネット接続が必要です。
 
 ```text
 python scripts/install_ecspresso.py
@@ -48,62 +48,62 @@ python scripts/render_and_check.py
 python -m unittest discover -s tests -v
 ```
 
-첫 명령은 `.tools/`에 ecspresso 3.0.0을 설치하고, 다운로드한 압축 파일의 SHA256을 `toolchain.json`과 대조합니다. 두 번째 명령은 실제 ecspresso로 태스크·서비스를 렌더링한 뒤 정책을 검사합니다. 결과는 `build/task-definition.json`과 `build/service-definition.json`에 저장됩니다. 두 디렉터리는 Git에서 제외합니다.
+最初のコマンドは ecspresso 3.0.0 を `.tools/` にインストールし、ダウンロードしたアーカイブの SHA256 を `toolchain.json` と照合します。次のコマンドは実際の ecspresso でタスク・サービス定義をレンダリングし、ポリシーを検査します。結果は `build/task-definition.json` と `build/service-definition.json` に保存します。どちらのディレクトリも Git の管理対象外です。
 
-기존 CLI를 사용하려면 버전이 정확히 3.0.0인 경우에 한해 다음처럼 경로를 지정할 수 있습니다.
+既存の CLI を使う場合は、バージョンが正確に 3.0.0 であることを確認してパスを指定できます。
 
 ```text
 python scripts/render_and_check.py --ecspresso /absolute/path/to/ecspresso
 ```
 
-렌더링 실행기는 사용자의 AWS 자격 증명·프로파일·웹 ID·컨테이너 자격 증명 주소·ecspresso 환경변수 설정을 자식 프로세스에 넘기지 않습니다. 임시 홈과 비어 있는 AWS 설정 파일을 사용하며 메타데이터 접근을 끕니다. 이 실습은 `render taskdef`와 `render servicedef`만 호출합니다. `deploy`, `verify`, `diff`, `run`이나 AWS 조회 플러그인은 검증 경로에 포함하지 않습니다.
+レンダリング用の実行スクリプトは、ユーザーの AWS 認証情報・プロファイル・ウェブ ID・コンテナ認証情報の取得先・ecspresso の環境変数設定を子プロセスに引き継ぎません。一時ホームディレクトリと空の AWS 設定ファイルを使い、メタデータへのアクセスを無効にします。このプロジェクトで呼び出すのは `render taskdef` と `render servicedef` だけです。`deploy`、`verify`、`diff`、`run`、AWS を参照するプラグインは検証手順に含めません。
 
-## 설계 판단
+## 設計判断
 
-| 결정 | 이유와 제약 |
+| 決定 | 理由と制約 |
 |---|---|
-| 기본 태스크 수 0 | 배포 설정을 검토하되 실행 요청을 하지 않음. 이 값만으로 AWS 작업 자체를 차단하는 것은 아님 |
-| `.invalid` 이미지와 0으로 채운 식별자 | 실환경 값을 실수로 끼워 넣지 않도록 정책 검사에서 예시 값만 허용 |
-| 256 CPU / 512 MiB | AWS가 지원하는 작은 Linux Fargate 조합. 실제 앱의 부하·메모리 적합성을 검증한 값은 아님 |
-| 프라이빗 서브넷 / public IP 끔 | 태스크 직접 공개를 피하는 설계. ECR·Logs 등의 접근 경로는 기반 인프라 책임 |
-| non-root / 읽기 전용 rootfs / capability 제거 | 이미지의 실행 권한 축소. 쓰기 공간은 임시 `/tmp` 볼륨으로 한정 |
-| 롤링 배포 + circuit breaker | 태스크·ALB 상태 실패 시 롤백하는 구성을 표현. 실제 배포 동작은 시험하지 않음 |
-| non-blocking 로그 / 1 MiB 버퍼 | 로그 전송 지연이 앱을 막지 않도록 선택. 버퍼가 차면 로그를 잃을 수 있으며 처리량 검증 필요 |
-| ALB 상태 검사 계약 | 이미지에 curl·wget이 있다고 가정하지 않음. `/healthz`의 200 응답은 향후 앱·대상 그룹의 계약 |
+| タスク数の初期値は 0 | デプロイ設定をレビューし、タスクの実行を要求しない。この値だけで AWS 操作そのものを防げるわけではない |
+| `.invalid` のイメージと 0 で埋めた識別子 | 実環境の値の混入を避けるため、ポリシー検査でサンプル値だけを許可 |
+| 256 CPU / 512 MiB | AWS がサポートする小さな Linux Fargate の組み合わせ。実アプリの負荷やメモリ要件への適合は未検証 |
+| プライベートサブネット / パブリック IP 無効 | タスクを直接公開しない設計。ECR・Logs などへの接続経路は基盤インフラ側の責任 |
+| 非 root / 読み取り専用 rootfs / capability 削除 | コンテナの実行権限を絞り、書き込み先を一時的な `/tmp` ボリュームに限定 |
+| ローリングデプロイ + circuit breaker | タスクや ALB の正常性確認に失敗した場合のロールバックを設定。実際のデプロイ動作は未検証 |
+| non-blocking ログ / 1 MiB バッファ | ログ転送の遅延でアプリを停止させない選択。バッファが埋まるとログが失われる可能性があり、スループットの検証が必要 |
+| ALB のヘルスチェック契約 | イメージに curl・wget があるとは仮定しない。`/healthz` の 200 応答は、今後のアプリとターゲットグループに求める契約 |
 
-AWS의 [Fargate 요구사항](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html)과 [로그 설정](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_LogConfiguration.html)을 기준으로 구성했습니다. ecspresso 명령 및 파일 형식은 [공식 v3.0.0 문서](https://github.com/kayac/ecspresso/tree/v3.0.0)를 참고합니다.
+AWS の [Fargate の要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html)と[ログ設定](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_LogConfiguration.html)を基に構成しています。ecspresso のコマンドとファイル形式は[公式 v3.0.0 ドキュメント](https://github.com/kayac/ecspresso/tree/v3.0.0)を参照しています。
 
-## Terraform과 ecspresso의 책임
+## Terraform と ecspresso の責任分担
 
-이 저장소는 앱 배포 정의를 다룹니다. VPC나 IAM을 ecspresso가 만든다는 의미로 사용하지 않습니다.
+このリポジトリはアプリケーションのデプロイ定義を扱います。VPC や IAM を ecspresso で作成する構成ではありません。
 
-| 기반 인프라 도구(Terraform/CDK 등) | 이 ecspresso 실습 |
+| 基盤インフラ用ツール（Terraform/CDK など） | この ecspresso プロジェクト |
 |---|---|
-| VPC, 서브넷, 라우팅, 엔드포인트 | 주어진 서브넷·보안 그룹 참조 |
-| ECS 클러스터, ECR, ALB와 대상 그룹 | 태스크 정의, 서비스 배포 설정 |
-| IAM 역할·권한, 로그 그룹·보존 | 역할 ARN 및 로그 그룹 참조 |
-| TLS, DNS, 인증, 상태 저장, 비용 통제 | 이미지 다이제스트, 포트, 실행 권한, 롤백 정책 |
+| VPC、サブネット、ルーティング、エンドポイント | 提供されたサブネット・セキュリティグループを参照 |
+| ECS クラスター、ECR、ALB とターゲットグループ | タスク定義、サービスのデプロイ設定 |
+| IAM ロール・権限、ロググループ・保持期間 | ロール ARN とロググループを参照 |
+| TLS、DNS、認証、状態管理、コスト管理 | イメージダイジェスト、ポート、実行権限、ロールバック方針 |
 
-실제 환경에서는 같은 ECS 서비스 속성을 두 도구가 동시에 관리하지 않도록 소유권을 결정해야 합니다. 여기서는 기반 인프라를 구현하거나 Terraform 상태를 읽지 않습니다. 관련 개인 IAM 실습은 [terraform-aws-iam-module](https://github.com/justkimama/terraform-aws-iam-module)에서 별도로 다룹니다.
+実環境では、同じ ECS サービスの属性を 2 つのツールが同時に管理しないよう、管理主体を決める必要があります。ここでは基盤インフラを実装せず、Terraform の状態も参照しません。関連する個人 IAM 検証は [terraform-aws-iam-module](https://github.com/justkimama/terraform-aws-iam-module) で別途扱います。
 
-## 구성과 검증
+## 構成と検証
 
 ```text
-ecs/                     예시 입력과 태스크·서비스 Jsonnet
-scripts/                 공식 도구 설치, 렌더링, 정책 검사
-tests/                   정상 계약 및 위험한 변경 거부 테스트
-docs/                    기반 인프라 계약, ADR, 도구 출처
-.github/workflows/       AWS 연결 없는 렌더링 CI
+ecs/                     サンプル入力とタスク・サービス定義の Jsonnet
+scripts/                 公式ツールのインストール、レンダリング、ポリシー検査
+tests/                   正常な契約と危険な変更の拒否テスト
+docs/                    基盤インフラとの契約、ADR、ツールの出典
+.github/workflows/       AWS に接続しないレンダリング CI
 ```
 
-CI는 읽기 권한으로 체크아웃하고 버전을 고정한 도구를 설치한 뒤, 렌더링과 같은 24개 테스트를 실행합니다. AWS 자격 증명, OIDC, 배포 단계, 예약 실행은 없습니다. 테스트는 태스크 수 증가, public IP, 실제 계정·이미지, root 실행, 비밀 입력, 넓어진 권한과 로그 목적지 변경 등을 거부합니다.
+CI は読み取り権限でチェックアウトし、バージョンを固定したツールをインストールした後、レンダリングと同じ 24 件のテストを実行します。AWS 認証情報、OIDC、デプロイ処理、定期実行は使いません。テストでは、タスク数の増加、パブリック IP、実際のアカウント・イメージ、root 実行、シークレットの入力、権限拡大、ログ送信先の変更などを拒否します。
 
-로컬에서 Windows amd64 / Python 3.12 / ecspresso 3.0.0으로 두 정의의 렌더링과 **24개 테스트 통과**를 확인했습니다. GitHub Actions의 Linux 실행 결과는 각 커밋의 워크플로 기록에서 확인합니다.
+ローカルの Windows amd64 / Python 3.12 / ecspresso 3.0.0 環境で、両定義のレンダリングと**24 件のテスト成功**を確認しました。GitHub Actions 上の Linux 実行結果は、各コミットのワークフロー履歴で確認できます。
 
-## 범위와 후속 실습
+## 検証範囲と今後の課題
 
-이 결과는 Jsonnet 평가와 ECS 정의의 구조·정책 검사를 입증합니다. AWS API의 수락 여부, 이미지 실행, 실제 네트워크 경로, IAM 평가, 상태 검사, 배포 성공·롤백·운영 가용성은 검증하지 않았습니다. 예시 이미지는 내려받거나 실행할 수 없습니다. `desiredCount = 0`은 구성값이며 배포 방지 장치는 아닙니다. 검증 스크립트를 우회해 별도 명령을 실행하지 않습니다.
+確認できたのは、Jsonnet の評価と ECS 定義の構造・ポリシー検査です。AWS API による受け付け、イメージの実行、実際のネットワーク経路、IAM の評価、ヘルスチェック、デプロイの成功・ロールバック・運用時の可用性は検証していません。サンプルイメージは取得・実行できません。`desiredCount = 0` は設定値であり、デプロイを防止する仕組みではありません。検証スクリプトを迂回して別のコマンドを実行しないでください。
 
-다음 작업은 앱 이미지 계약 테스트, 네트워크/IAM 계약의 정적 검증, 변경 검토 품질 개선처럼 설명 가능한 단위로 진행합니다. 주 1회 의미 있는 변경과 PR 검토, 월 1회 도구·설계 검토를 기본으로 삼습니다. AI 지원 여부와 테스트의 한계를 계속 기록하고, 이 실습을 회사 업무나 실제 운영 경험으로 소개하지 않습니다.
+今後は、アプリイメージの契約テスト、ネットワーク・IAM 契約の静的検証、変更レビューの改善など、説明可能な単位で取り組みます。週 1 回の意味のある変更と PR レビュー、月 1 回のツール・設計レビューを基本とします。AI の支援内容と検証の限界を継続して記録し、このプロジェクトを会社業務や実際の運用経験として紹介しません。
 
-설계 배경은 [ADR](docs/adr/0001-render-only-portfolio.md), 도구 버전·체크섬은 [출처 기록](docs/toolchain-provenance.md)에 정리했습니다.
+設計の背景は [ADR](docs/adr/0001-render-only-portfolio.md)、ツールのバージョンとチェックサムは[出典記録](docs/toolchain-provenance.md)にまとめています。
