@@ -27,5 +27,5 @@ local lab = import 'lab.json';
     containerPort: 8080,
     targetGroupArn: 'arn:aws:elasticloadbalancing:' + lab.region + ':' + lab.account_id + ':targetgroup/' + lab.target_group_name + '/' + lab.target_group_id,
   }],
-  tags: [{ key: 'Purpose', value: 'AI-assisted-personal-lab' }],
+  tags: [{ key: 'Purpose', value: 'self-study-lab' }],
 }

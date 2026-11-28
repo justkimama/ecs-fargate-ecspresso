@@ -1,4 +1,4 @@
-"""Offline portfolio policy, deliberately rejecting real environment identifiers."""
+"""Offline self-study policy, deliberately rejecting real environment identifiers."""
 from __future__ import annotations
 
 import re
@@ -16,7 +16,7 @@ def require(condition: bool, message: str) -> None:
 def validate_config(config: dict) -> None:
     require(config == {
         "required_version": "= 3.0.0", "region": "ap-northeast-2",
-        "cluster": "portfolio-lab-cluster", "service": "portfolio-lab-api",
+        "cluster": "ecs-study-cluster", "service": "ecs-study-api",
         "task_definition": "ecs/task-definition.jsonnet",
         "service_definition": "ecs/service-definition.jsonnet", "timeout": "30s",
     }, "Only the fixed offline ecspresso config is allowed; plugins, AWS lookups and external definition paths are forbidden.")
@@ -29,13 +29,13 @@ def validate_inputs(lab: dict) -> None:
     }, "Lab input keys must match the documented fixture contract.")
     require(lab["account_id"] == "000000000000", "Only the all-zero placeholder account is allowed.")
     require(lab["region"] == "ap-northeast-2", "The offline fixture uses ap-northeast-2.")
-    require(lab["name"] == "portfolio-lab-api", "Only the explicit portfolio lab service name is allowed.")
-    require(lab["image"] == "example.invalid/portfolio-api@sha256:" + "0" * 64,
+    require(lab["name"] == "ecs-study-api", "Only the explicit study-lab service name is allowed.")
+    require(lab["image"] == "example.invalid/study-api@sha256:" + "0" * 64,
             "The image must be the reserved .invalid placeholder with an all-zero digest.")
     require(lab["private_subnet_ids"] == ["subnet-00000000000000001", "subnet-00000000000000002"],
             "Only the two documented placeholder subnets are allowed.")
     require(lab["security_group_id"] == "sg-00000000000000001", "Only the placeholder security group is allowed.")
-    require(lab["target_group_name"] == "portfolio-lab-api" and lab["target_group_id"] == "0" * 16,
+    require(lab["target_group_name"] == "ecs-study-api" and lab["target_group_id"] == "0" * 16,
             "Only the placeholder target group is allowed.")
 
 
@@ -60,8 +60,8 @@ def validate_definitions(task: dict, service: dict, lab: dict) -> None:
     require(deployment.get("minimumHealthyPercent") == 100 and deployment.get("maximumPercent") == 200,
             "Keep the documented rolling deployment availability limits.")
     require(service.get("deploymentController") == {"type": "ECS"}, "This lab models ECS rolling deployments only.")
-    require(task.get("executionRoleArn") == "arn:aws:iam::000000000000:role/portfolio-lab-task-execution" and
-            task.get("taskRoleArn") == "arn:aws:iam::000000000000:role/portfolio-lab-app",
+    require(task.get("executionRoleArn") == "arn:aws:iam::000000000000:role/ecs-study-task-execution" and
+            task.get("taskRoleArn") == "arn:aws:iam::000000000000:role/ecs-study-app",
             "Task and execution roles must be separate placeholder roles.")
     containers = task.get("containerDefinitions", [])
     require(len(containers) == 1, "The lab permits one application container, without unreviewed sidecars.")
@@ -83,11 +83,11 @@ def validate_definitions(task: dict, service: dict, lab: dict) -> None:
             "Only TCP application port 8080 is exposed.")
     logs = container.get("logConfiguration", {})
     require(logs.get("logDriver") == "awslogs" and logs.get("options") == {
-        "awslogs-group": "/ecs/portfolio-lab-api", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "api",
+        "awslogs-group": "/ecs/ecs-study-api", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "api",
         "mode": "non-blocking", "max-buffer-size": "1m"},
         "Log to the pre-created dedicated log group; automatic log-group creation is forbidden.")
     require(not logs.get("secretOptions"), "The logging configuration may not resolve secrets.")
     require(service.get("loadBalancers") == [{
         "containerName": "api", "containerPort": 8080,
-        "targetGroupArn": "arn:aws:elasticloadbalancing:ap-northeast-2:000000000000:targetgroup/portfolio-lab-api/0000000000000000"}],
+        "targetGroupArn": "arn:aws:elasticloadbalancing:ap-northeast-2:000000000000:targetgroup/ecs-study-api/0000000000000000"}],
         "The service must reference the conceptual ALB target group and the application port.")

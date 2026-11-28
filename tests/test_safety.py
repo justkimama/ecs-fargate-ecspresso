@@ -54,7 +54,7 @@ class SafetyContractTests(unittest.TestCase):
         self.rejects()
 
     def test_mutable_image_tag_is_rejected(self):
-        self.task["containerDefinitions"][0]["image"] = "example.invalid/portfolio-api:latest"
+        self.task["containerDefinitions"][0]["image"] = "example.invalid/study-api:latest"
         self.rejects()
 
     def test_root_user_is_rejected(self):

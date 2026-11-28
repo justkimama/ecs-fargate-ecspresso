@@ -1,4 +1,4 @@
-// AI-assisted personal lab: placeholders only, no application image is pulled.
+// Self-study configuration: placeholders only; no application image is pulled.
 local lab = import 'lab.json';
 {
   family: lab.name,
@@ -7,8 +7,8 @@ local lab = import 'lab.json';
   cpu: '256',
   memory: '512',
   runtimePlatform: { cpuArchitecture: 'X86_64', operatingSystemFamily: 'LINUX' },
-  executionRoleArn: 'arn:aws:iam::' + lab.account_id + ':role/portfolio-lab-task-execution',
-  taskRoleArn: 'arn:aws:iam::' + lab.account_id + ':role/portfolio-lab-app',
+  executionRoleArn: 'arn:aws:iam::' + lab.account_id + ':role/ecs-study-task-execution',
+  taskRoleArn: 'arn:aws:iam::' + lab.account_id + ':role/ecs-study-app',
   containerDefinitions: [{
     name: 'api',
     image: lab.image,
@@ -32,5 +32,5 @@ local lab = import 'lab.json';
     },
   }],
   volumes: [{ name: 'scratch' }],
-  tags: [{ key: 'Purpose', value: 'AI-assisted-personal-lab' }],
+  tags: [{ key: 'Purpose', value: 'self-study-lab' }],
 }

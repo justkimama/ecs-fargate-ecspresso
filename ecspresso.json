@@ -1,8 +1,8 @@
 {
   "required_version": "= 3.0.0",
   "region": "ap-northeast-2",
-  "cluster": "portfolio-lab-cluster",
-  "service": "portfolio-lab-api",
+  "cluster": "ecs-study-cluster",
+  "service": "ecs-study-api",
   "task_definition": "ecs/task-definition.jsonnet",
   "service_definition": "ecs/service-definition.jsonnet",
   "timeout": "30s"
