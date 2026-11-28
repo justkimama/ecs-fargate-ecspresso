@@ -1,0 +1,10 @@
+{
+  "account_id": "000000000000",
+  "region": "ap-northeast-2",
+  "name": "portfolio-lab-api",
+  "image": "example.invalid/portfolio-api@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "private_subnet_ids": ["subnet-00000000000000001", "subnet-00000000000000002"],
+  "security_group_id": "sg-00000000000000001",
+  "target_group_name": "portfolio-lab-api",
+  "target_group_id": "0000000000000000"
+}

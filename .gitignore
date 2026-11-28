@@ -1,0 +1,11 @@
+.tools/
+build/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.tfstate*
+*.tfvars
+*.pem
+*.key

@@ -1,0 +1,14 @@
+{
+  "ecspresso_version": "3.0.0",
+  "release_url": "https://github.com/kayac/ecspresso/releases/tag/v3.0.0",
+  "artifacts": {
+    "windows-amd64": {
+      "archive": "ecspresso_3.0.0_windows_amd64.tar.gz",
+      "sha256": "28bd657f562da91690530628d1c6085c09ee750e321bd7fc31a75b2d02b68fed"
+    },
+    "linux-amd64": {
+      "archive": "ecspresso_3.0.0_linux_amd64.tar.gz",
+      "sha256": "7a66f09f72bbd3cb581763a7b22825438137ad8ee56d596321609ee364dd6b42"
+    }
+  }
+}
